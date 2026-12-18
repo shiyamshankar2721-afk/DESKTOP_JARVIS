@@ -15,6 +15,23 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Locate project files
+        id: locate
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Filter requirements.txt -Recurse -File |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName "main.py") }
+
+          if (-not $files) {
+            Write-Host "Could not find requirements.txt alongside main.py"
+            Get-ChildItem -Recurse -File | Select-Object -ExpandProperty FullName
+            exit 1
+          }
+
+          $project = $files[0].DirectoryName
+          "project_dir=$project" >> $env:GITHUB_OUTPUT
+          Write-Host "Project found: $project"
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -23,10 +40,12 @@ jobs:
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
 
-      - name: Install project dependencies
+      - name: Install dependencies
+        working-directory: ${{ steps.locate.outputs.project_dir }}
         run: pip install -r requirements.txt
 
       - name: Build Windows executable
+        working-directory: ${{ steps.locate.outputs.project_dir }}
         run: >
           pyinstaller --noconfirm --clean --windowed
           --name SHIYAMS-JARVIS
@@ -38,5 +57,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SHIYAMS-JARVIS-Windows
-          path: dist/SHIYAMS-JARVIS/
+          path: ${{ steps.locate.outputs.project_dir }}/dist/SHIYAMS-JARVIS/
           if-no-files-found: error
