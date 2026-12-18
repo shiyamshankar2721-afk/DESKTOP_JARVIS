@@ -1,0 +1,9 @@
+PySide6==6.8.2.1
+SpeechRecognition==3.14.3
+PyAudio==0.2.14
+pyttsx3==2.98
+requests==2.32.3
+PyAutoGUI==0.9.54
+opencv-python==4.11.0.86
+mediapipe==0.10.21
+pyinstaller==6.11.1
